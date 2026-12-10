@@ -1,0 +1,11 @@
+.venv/
+.idea/
+.ipynb_checkpoints/
+data/
+hub/
+*.task
+*.pt
+*.onnx
+config.json
+metrics.json
+confusion_matrix.png

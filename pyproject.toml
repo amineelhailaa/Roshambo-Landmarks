@@ -1,0 +1,35 @@
+[project]
+name = "roshambo-landmarks"
+version = "0.1.0"
+description = "Recognise rock, paper and scissors from hand landmarks"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "huggingface-hub",
+    "imagehash",
+    "kagglehub",
+    "matplotlib",
+    "mediapipe==1.5.0",
+    "onnx",
+    "onnxruntime",
+    "onnxscript",
+    "pandas",
+    "pyarrow",
+    "scikit-learn",
+    "torch",
+    "tqdm",
+]
+
+[dependency-groups]
+dev = ["ipykernel", "jupyterlab"]
+
+[tool.uv]
+package = false
+
+# The network is tiny, so the CPU build of PyTorch is enough.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
