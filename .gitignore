@@ -3,6 +3,7 @@
 .ipynb_checkpoints/
 data/
 hub/
+hub_data/
 *.task
 *.pt
 *.onnx
