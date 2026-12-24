@@ -27,8 +27,9 @@ There are two test sets: webcam captures, close to the real use, and computer-ge
 | `04_training.ipynb` | Train and export the network | `model.onnx`, `model.pt`, `config.json` |
 | `05_evaluation.ipynb` | Score the exported model and show its mistakes | `metrics.json`, `confusion_matrix.png` |
 | `06_save_to_huggingface.ipynb` | Publish the model with its metrics, and the processed data | Hugging Face model and dataset repositories |
+| `07_inference.ipynb` | Load the published model and read the gesture in `img-test.png` | The answer |
 
-The notebooks run in this order. Data, models and metrics are not tracked in git.
+The first six notebooks run in this order. The last one works on its own, with the model from Hugging Face. Data, models and metrics are not tracked in git.
 
 Three places are worth a look while running them: the contradicting labels in notebook 2, the strips of background where a hand was seen in notebook 3, and the suspicious labels in notebook 4.
 
