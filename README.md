@@ -26,7 +26,7 @@ There are two test sets: webcam captures, close to the real use, and computer-ge
 | `03_extract_landmarks.ipynb` | Find the 21 points of each hand | `data/landmarks.parquet`, `data/no_hand.parquet` |
 | `04_training.ipynb` | Train and export the network | `model.onnx`, `model.pt`, `config.json` |
 | `05_evaluation.ipynb` | Score the exported model and show its mistakes | `metrics.json`, `confusion_matrix.png` |
-| `06_save_to_huggingface.ipynb` | Publish the model with its metrics | Hugging Face repository |
+| `06_save_to_huggingface.ipynb` | Publish the model with its metrics, and the processed data | Hugging Face model and dataset repositories |
 
 The notebooks run in this order. Data, models and metrics are not tracked in git.
 
