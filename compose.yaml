@@ -4,6 +4,8 @@ services:
     image: roshambo-api
     ports:
       - "8000:8000"
+    environment:
+      - HF_TOKEN
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]

@@ -7,18 +7,20 @@ import numpy as np
 import onnxruntime as ort
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from huggingface_hub import hf_hub_download
 from mediapipe.tasks.python import BaseOptions, vision
 from PIL import Image, ImageOps
 
 HERE = Path(__file__).parent
-MODEL = HERE / "model"
+REPO = "amineelhailaa/roshambo-landmarks"
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 25_000_000
 
-config = json.loads((MODEL / "config.json").read_text())
-session = ort.InferenceSession(MODEL / "model.onnx")
+# The repository is private: the login is read from HF_TOKEN
+config = json.loads(Path(hf_hub_download(REPO, "config.json")).read_text())
+session = ort.InferenceSession(hf_hub_download(REPO, "model.onnx"))
 landmarker = vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
-    base_options=BaseOptions(model_asset_path=str(MODEL / "hand_landmarker.task")), num_hands=2))
+    base_options=BaseOptions(model_asset_path=str(HERE / "model" / "hand_landmarker.task")), num_hands=2))
 lock = Lock()  # one picture at a time: there is a single landmarker, and large pictures take a lot of memory
 
 app = FastAPI(title="Roshambo")

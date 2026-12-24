@@ -56,11 +56,10 @@ Notebook 6 asks for a Hugging Face token with write access. It is typed into a h
 
 `api/` serves the published model with FastAPI, in a Docker container. It reads one picture at a time, with the same steps as notebook 7.
 
-The model files are not in git, so `api/model/` has to be filled once. This needs a login to Hugging Face, because the repository is private:
+The gesture model is not in git, because its repository is private. The container downloads it when it starts, with a Hugging Face token that only needs read access to `amineelhailaa/roshambo-landmarks`. On a hosting service, the token goes in an environment variable called `HF_TOKEN`. On a computer, it goes in a file called `.env` next to `compose.yaml`, which git ignores:
 
-```bash
-uv run hf download amineelhailaa/roshambo-landmarks model.onnx config.json --local-dir api/model
-curl -L -o api/model/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+```
+HF_TOKEN=your_token
 ```
 
 Then build and start it:
