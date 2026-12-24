@@ -3,47 +3,361 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Roshambo</title>
+  <title>Rock, paper or scissors?</title>
   <style>
-    :root { color-scheme: light dark; }
-    body { font-family: system-ui, sans-serif; max-width: 28rem; margin: 3rem auto; padding: 0 1rem; }
-    img { display: block; max-width: 100%; margin-top: 1.5rem; border-radius: 8px; }
-    #answer { font-size: 1.5rem; }
+    :root {
+      --ink: #1d1a33;
+      --idle: #d5dbec;
+      --rock: #8fb2ff;
+      --paper: #ffd152;
+      --scissors: #ff93ab;
+      --ground: var(--idle);
+      --ease: cubic-bezier(.16, 1, .3, 1);
+      color-scheme: light;
+    }
+    /* The whole page takes the colour of the gesture */
+    body[data-gesture="rock"] { --ground: var(--rock); }
+    body[data-gesture="paper"] { --ground: var(--paper); }
+    body[data-gesture="scissors"] { --ground: var(--scissors); }
+
+    * { box-sizing: border-box; margin: 0; }
+    [hidden] { display: none !important; }
+    ::selection { background: var(--ink); color: #fff; }
+
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: clamp(1rem, 3vw, 3rem);
+      background: var(--ground);
+      color: var(--ink);
+      font: 1.0625rem/1.5 ui-rounded, system-ui, sans-serif;
+      transition: background-color .6s var(--ease);
+    }
+    main {
+      width: min(100%, 76rem);
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 1.25rem clamp(1.5rem, 4vw, 4rem);
+      align-items: center;
+    }
+    h1 { grid-column: 1 / -1; font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+
+    /* Picture or camera */
+    #stage {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      border-radius: 1.75rem;
+      overflow: hidden;
+      background: var(--ink);
+      color: #fff;
+    }
+    #stage.over { outline: 4px dashed var(--ink); outline-offset: 6px; }
+    #stage video, #stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .mirror { transform: scaleX(-1); }
+    #start {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: .875rem;
+      padding: 1.25rem;
+      text-align: center;
+    }
+    #start p { color: #c3c4de; }
+    .controls { display: flex; flex-wrap: wrap; gap: .75rem; min-height: 3rem; }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .625rem;
+      min-height: 3rem;
+      padding: .5rem 1.375rem;
+      border: 2px solid currentColor;
+      border-radius: 99rem;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background-color .2s, color .2s, transform .2s var(--ease);
+    }
+    button:hover { background: rgb(29 26 51 / .12); }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .5; cursor: default; }
+    button.main { background: var(--ink); border-color: var(--ink); color: #fff; }
+    button.main:hover { background: #38335c; }
+    #start button:hover { background: rgb(255 255 255 / .16); }
+    #start button.main { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+    #start button.main:hover { background: #ffe08a; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    #start :focus-visible { outline-color: #fff; }
+    button svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Answer */
+    #side { display: grid; gap: clamp(1.25rem, 3vw, 2.25rem); }
+    #hands { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; padding: 0; list-style: none; text-align: center; font-weight: 650; }
+    #hands li { transition: opacity .4s, transform .6s var(--ease); transform-origin: 50% 100%; }
+    #hands svg { display: block; width: 100%; max-height: 11rem; }
+    #hands use { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .line { stroke: var(--ink); stroke-width: 19; }
+    .skin { stroke: #fff; stroke-width: 12; }
+    #hands .skin.palm { fill: #fff; }
+    body[data-gesture] #hands li { opacity: .55; transform: scale(.82); }
+    body[data-gesture="rock"] #hands .rock,
+    body[data-gesture="paper"] #hands .paper,
+    body[data-gesture="scissors"] #hands .scissors { opacity: 1; transform: scale(1.1); }
+    #result { min-height: 8.5rem; }
+    #answer { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
+    #answer.small { font-size: clamp(1.375rem, 2.5vw, 1.75rem); letter-spacing: -.01em; line-height: 1.3; }
+    #detail { margin-top: .5rem; font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 800px) {
+      body { place-items: start center; }
+      main { grid-template-columns: minmax(0, 1fr); }
+      #hands svg { max-height: 6.5rem; }
+      #side { gap: 1rem; }
+      #result { min-height: 6.5rem; }
+      .controls button { flex: 1 1 auto; }
+    }
+    @media (hover: none) { #start p { display: none; } }  /* nothing to drop on a phone */
+    @media (prefers-reduced-motion: reduce) { *, body { transition: none !important; } }
   </style>
 </head>
 <body>
-  <h1>Rock, paper or scissors?</h1>
-  <label for="file">Choose a picture of a hand</label><br>
-  <input type="file" id="file" accept="image/*">
-  <img id="preview" alt="Your picture" hidden>
-  <p id="answer" aria-live="polite"></p>
+  <!-- Each hand is drawn twice, thick in ink then thinner in white, which leaves an outline -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <path id="palm" d="M48 82 H80 V108 H48 Z M56 108 V150 M64 108 V150 M72 108 V150"/>
+      <path id="open" d="M47 80 L36 34 M59 78 L57 22 M71 78 L78 28 M82 84 L97 46 M46 104 L20 78"/>
+      <path id="two" d="M50 80 L36 26 M63 78 L78 24"/>
+      <path id="thumb" d="M44 100 L68 97"/>
+      <path id="folded" d="M71 74 V86"/>
+      <path id="folded-last" d="M84 78 V89"/>
+      <path id="knuckle" d="M45 72 V88"/>
+    </defs>
+  </svg>
+
+  <main>
+    <h1>Rock, paper or scissors?</h1>
+
+    <section aria-label="Picture">
+      <div id="stage">
+        <video id="video" class="mirror" autoplay playsinline muted hidden></video>
+        <img id="preview" alt="The picture being read" hidden>
+        <div id="start">
+          <button class="main" data-do="camera">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
+            Open the camera
+          </button>
+          <button data-do="choose">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            Choose a picture
+          </button>
+          <p>You can also drop a picture here</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="side">
+      <ul id="hands">
+        <li class="rock">
+          <svg viewBox="0 0 120 140" aria-hidden="true">
+            <use href="#palm" class="line"/><use href="#palm" class="skin palm"/>
+            <use href="#knuckle" class="line"/><use href="#knuckle" class="skin"/>
+            <use href="#knuckle" x="13" y="-3" class="line"/><use href="#knuckle" x="13" y="-3" class="skin"/>
+            <use href="#knuckle" x="26" y="-2" class="line"/><use href="#knuckle" x="26" y="-2" class="skin"/>
+            <use href="#knuckle" x="39" y="2" class="line"/><use href="#knuckle" x="39" y="2" class="skin"/>
+            <use href="#thumb" class="line"/><use href="#thumb" class="skin"/>
+          </svg>
+          Rock
+        </li>
+        <li class="paper">
+          <svg viewBox="0 0 120 140" aria-hidden="true">
+            <use href="#palm" class="line"/><use href="#open" class="line"/>
+            <use href="#palm" class="skin palm"/><use href="#open" class="skin"/>
+          </svg>
+          Paper
+        </li>
+        <li class="scissors">
+          <svg viewBox="0 0 120 140" aria-hidden="true">
+            <use href="#palm" class="line"/><use href="#two" class="line"/>
+            <use href="#palm" class="skin palm"/><use href="#two" class="skin"/>
+            <use href="#folded" class="line"/><use href="#folded" class="skin"/>
+            <use href="#folded-last" class="line"/><use href="#folded-last" class="skin"/>
+            <use href="#thumb" class="line"/><use href="#thumb" class="skin"/>
+          </svg>
+          Scissors
+        </li>
+      </ul>
+      <div id="result">
+        <p id="answer" class="small" aria-live="polite">Show one hand, with all the fingers in the picture.</p>
+        <p id="detail"></p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="main" data-do="take" data-when="camera">Take the picture</button>
+      <button data-do="flip" data-when="camera" id="flip">Switch camera</button>
+      <button data-do="close" data-when="camera">Close the camera</button>
+      <button class="main" data-do="camera" data-when="picture">Open the camera</button>
+      <button data-do="choose" data-when="picture">Choose a picture</button>
+    </div>
+    <input type="file" id="file" accept="image/*" aria-label="Choose a picture" hidden>
+  </main>
 
   <script>
-    const file = document.getElementById("file");
-    const preview = document.getElementById("preview");
-    const answer = document.getElementById("answer");
+    const $ = id => document.getElementById(id);
+    const [stage, video, preview, start, file, answer, detail] =
+      ["stage", "video", "preview", "start", "file", "answer", "detail"].map($);
+    const canvas = document.createElement("canvas");
 
-    file.addEventListener("change", async () => {
-      if (!file.files.length) return;
-      URL.revokeObjectURL(preview.src);
-      preview.src = URL.createObjectURL(file.files[0]);
-      preview.hidden = false;
-      answer.textContent = "Reading…";
-      file.disabled = true;
+    let stream = null;
+    let facing = "user";
+    let turn = 0;  // goes up whenever the picture changes, so that late answers are ignored
 
+    function say(text, more = "", gesture = null) {
+      if (answer.textContent !== text) answer.textContent = text;  // not announced again when it is the same
+      answer.classList.toggle("small", !gesture);
+      detail.textContent = more;
+      if (gesture) document.body.dataset.gesture = gesture;
+      else delete document.body.dataset.gesture;
+    }
+
+    // "start", "camera" or "picture"
+    function show(view) {
+      start.hidden = view !== "start";
+      video.hidden = view !== "camera";
+      preview.hidden = view !== "picture";
+      for (const button of document.querySelectorAll("[data-when]")) button.hidden = button.dataset.when !== view;
+    }
+
+    function stopCamera() {
+      stream?.getTracks().forEach(track => track.stop());
+      stream = video.srcObject = null;
+    }
+
+    async function predict(picture, mine) {
       const form = new FormData();
-      form.append("file", file.files[0]);
+      form.append("file", picture, "picture");
+      let text, more = "", gesture = null;
       try {
         const response = await fetch("predict", { method: "POST", body: form });
         const result = await response.json();
-        answer.textContent = !response.ok ? result.detail
-          : result.gesture === "none" ? "No clear gesture"
-          : `${result.gesture} (${(result.confidence * 100).toFixed(1)}%)`;
+        if (!response.ok) {
+          text = typeof result.detail === "string" ? result.detail : "This picture could not be read";
+          more = "Try another one.";
+        } else if (result.gesture === "none") {
+          text = "No clear gesture";
+          more = "Show one hand, with all the fingers in the picture.";
+        } else {
+          gesture = result.gesture;
+          text = gesture[0].toUpperCase() + gesture.slice(1);
+          more = `${(result.confidence * 100).toFixed(1)}% sure`;
+        }
       } catch {
-        answer.textContent = "The server did not answer";
+        text = "The server did not answer";
+        more = "Check the connection and try again.";
       }
-      file.disabled = false;
+      if (mine === turn) say(text, more, gesture);
+    }
+
+    function readPicture(picture, mirrored = false) {
+      const mine = ++turn;
+      stopCamera();
+      URL.revokeObjectURL(preview.src);
+      preview.src = URL.createObjectURL(picture);
+      preview.classList.toggle("mirror", mirrored);
+      show("picture");
+      say("Reading…");
+      predict(picture, mine);
+    }
+
+    function frame() {
+      const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", .9));
+    }
+
+    async function openCamera() {
+      const mine = ++turn;
+      stopCamera();
+      if (!navigator.mediaDevices) {
+        show("start");
+        return say("The camera needs a secure page", "Open this page with https, or choose a picture.");
+      }
+      say("Opening the camera…");
+      try {
+        const opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 } } });
+        if (mine !== turn) return opened.getTracks().forEach(track => track.stop());
+        stream = opened;
+        const track = stream.getVideoTracks()[0];
+        track.onended = () => { if (mine === turn) closeCamera("The camera was disconnected"); };
+        video.srcObject = stream;
+        await video.play();
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        if (mine !== turn) return;
+        video.classList.toggle("mirror", track.getSettings().facingMode !== "environment");
+        show("camera");
+        $("flip").hidden = devices.filter(device => device.kind === "videoinput").length < 2;
+        say("Show your hand");
+      } catch (error) {
+        if (mine !== turn) return;
+        const [text, more] = {
+          NotAllowedError: ["The camera is blocked", "Allow it in the browser, then try again."],
+          NotFoundError: ["No camera was found", "Choose a picture instead."],
+          NotReadableError: ["The camera is busy", "Close the other app that uses it, then try again."],
+        }[error.name] ?? ["The camera could not open", "Choose a picture instead."];
+        return closeCamera(text, more);
+      }
+      // One frame at a time: the next one leaves after the answer to the last one
+      while (mine === turn) {
+        if (!document.hidden && video.videoWidth) await predict(await frame(), mine);
+        await new Promise(resolve => setTimeout(resolve, 300));
+      }
+    }
+
+    function closeCamera(text = "Show one hand, with all the fingers in the picture.", more = "") {
+      turn++;
+      stopCamera();
+      show("start");
+      say(text, more);
+    }
+
+    const actions = {
+      camera: openCamera,
+      choose: () => file.click(),
+      close: () => closeCamera(),
+      flip: () => { facing = facing === "user" ? "environment" : "user"; openCamera(); },
+      take: async () => {
+        const mine = turn;
+        const picture = await frame();
+        if (mine === turn) readPicture(picture, video.classList.contains("mirror"));
+      },
+    };
+    document.addEventListener("click", event => actions[event.target.closest("[data-do]")?.dataset.do]?.());
+
+    preview.addEventListener("error", () => { preview.hidden = true; });  // not a picture
+
+    file.addEventListener("change", () => {
+      if (file.files.length) readPicture(file.files[0]);
+      file.value = "";  // so that the same picture can be chosen again
     });
+
+    document.addEventListener("dragover", event => { event.preventDefault(); stage.classList.add("over"); });
+    document.addEventListener("dragleave", event => { if (!event.relatedTarget) stage.classList.remove("over"); });
+    document.addEventListener("drop", event => {
+      event.preventDefault();
+      stage.classList.remove("over");
+      if (event.dataTransfer.files.length) readPicture(event.dataTransfer.files[0]);
+    });
+
+    show("start");
   </script>
 </body>
 </html>

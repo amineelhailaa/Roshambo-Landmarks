@@ -70,7 +70,7 @@ docker compose up --build -d
 
 | Address | Answer |
 | --- | --- |
-| `GET /` | A page to try it with a picture |
+| `GET /` | A page to try it with a picture or the camera |
 | `POST /predict` | The gesture and its confidence |
 | `GET /health` | Whether the server is running |
 | `GET /docs` | The documentation FastAPI generates |
@@ -79,6 +79,8 @@ docker compose up --build -d
 curl -F "file=@img-test.png" http://localhost:8000/predict
 # {"gesture":"scissors","confidence":0.9971}
 ```
+
+Browsers only open the camera on `localhost` or over https.
 
 Pictures can be up to 10 MB and 25 megapixels. Those larger than 1920 pixels are shrunk first, which keeps the memory under 300 MB.
 
