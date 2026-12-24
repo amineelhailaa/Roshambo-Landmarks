@@ -52,6 +52,37 @@ uv run jupyter lab
 
 Notebook 6 asks for a Hugging Face token with write access. It is typed into a hidden field and not saved in the notebook. The model and dataset repositories are created as private.
 
+## API
+
+`api/` serves the published model with FastAPI, in a Docker container. It reads one picture at a time, with the same steps as notebook 7.
+
+The model files are not in git, so `api/model/` has to be filled once. This needs a login to Hugging Face, because the repository is private:
+
+```bash
+uv run hf download amineelhailaa/roshambo-landmarks model.onnx config.json --local-dir api/model
+curl -L -o api/model/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+```
+
+Then build and start it:
+
+```bash
+docker compose up --build -d
+```
+
+| Address | Answer |
+| --- | --- |
+| `GET /` | A page to try it with a picture |
+| `POST /predict` | The gesture and its confidence |
+| `GET /health` | Whether the server is running |
+| `GET /docs` | The documentation FastAPI generates |
+
+```bash
+curl -F "file=@img-test.png" http://localhost:8000/predict
+# {"gesture":"scissors","confidence":0.9971}
+```
+
+Pictures can be up to 10 MB and 25 megapixels. Those larger than 1920 pixels are shrunk first, which keeps the memory under 300 MB.
+
 ## Limitations
 
 - Other gestures, such as a thumbs up, can be mistaken for one of the three. The dataset has no examples to train on or to measure this.

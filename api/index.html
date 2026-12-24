@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roshambo</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; max-width: 28rem; margin: 3rem auto; padding: 0 1rem; }
+    img { display: block; max-width: 100%; margin-top: 1.5rem; border-radius: 8px; }
+    #answer { font-size: 1.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Rock, paper or scissors?</h1>
+  <label for="file">Choose a picture of a hand</label><br>
+  <input type="file" id="file" accept="image/*">
+  <img id="preview" alt="Your picture" hidden>
+  <p id="answer" aria-live="polite"></p>
+
+  <script>
+    const file = document.getElementById("file");
+    const preview = document.getElementById("preview");
+    const answer = document.getElementById("answer");
+
+    file.addEventListener("change", async () => {
+      if (!file.files.length) return;
+      URL.revokeObjectURL(preview.src);
+      preview.src = URL.createObjectURL(file.files[0]);
+      preview.hidden = false;
+      answer.textContent = "Reading…";
+      file.disabled = true;
+
+      const form = new FormData();
+      form.append("file", file.files[0]);
+      try {
+        const response = await fetch("predict", { method: "POST", body: form });
+        const result = await response.json();
+        answer.textContent = !response.ok ? result.detail
+          : result.gesture === "none" ? "No clear gesture"
+          : `${result.gesture} (${(result.confidence * 100).toFixed(1)}%)`;
+      } catch {
+        answer.textContent = "The server did not answer";
+      }
+      file.disabled = false;
+    });
+  </script>
+</body>
+</html>
