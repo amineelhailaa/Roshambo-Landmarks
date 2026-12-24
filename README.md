@@ -49,7 +49,7 @@ uv sync
 uv run jupyter lab
 ```
 
-Notebook 6 asks for a Hugging Face token with write access. It is typed into a hidden field and not saved in the notebook. The model repository is created as private.
+Notebook 6 asks for a Hugging Face token with write access. It is typed into a hidden field and not saved in the notebook. The model and dataset repositories are created as private.
 
 ## Limitations
 
